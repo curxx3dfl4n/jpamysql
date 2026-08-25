@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Usuarios con Paginación | Sakura Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary:       #db2777;
+            --primary-hover: #be185d;
+            --primary-light: #fce7f3;
+            --secondary:     #7c3aed;
+            --text-main:     #4c0519;
+            --text-muted:    #9d174d;
+            --border:        #fbcfe8;
+            --panel-bg:      rgba(255,255,255,0.88);
+            --shadow-md:     0 8px 24px -2px rgba(219,39,119,.08);
+            --shadow-lg:     0 20px 35px -5px rgba(219,39,119,.12);
+        }
+
+        * { margin:0; padding:0; box-sizing:border-box; font-family:'Outfit',sans-serif; }
+
+        body {
+            background: linear-gradient(135deg,#fff1f2 0%,#fff5f7 50%,#fae8ff 100%);
+            background-attachment: fixed;
+            color: var(--text-main);
+            min-height: 100vh;
+        }
+
+        /* Burbujas decorativas */
+        .bubble {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(55px);
+            pointer-events: none;
+            z-index: 0;
+            animation: floatBubble 28s infinite alternate ease-in-out;
+        }
+        .b1 { width:380px; height:380px; top:-80px; right:-80px;
+              background: radial-gradient(circle, rgba(253,242,248,.9), rgba(251,207,232,.35)); }
+        .b2 { width:460px; height:460px; bottom:-140px; left:-140px;
+              background: radial-gradient(circle, rgba(250,232,255,.85), rgba(196,181,253,.3));
+              animation-duration: 36s; animation-delay:-8s; }
+        @keyframes floatBubble {
+            from { transform: translateY(0) scale(1); }
+            to   { transform: translateY(35px) scale(1.08); }
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 2.5rem 1.5rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Header */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--panel-bg);
+            border: 1px solid rgba(255,255,255,.6);
+            border-top: 4px solid var(--primary);
+            border-radius: 1.5rem;
+            padding: 1.4rem 2rem;
+            margin-bottom: 2rem;
+            box-shadow: var(--shadow-md);
+            backdrop-filter: blur(16px);
+        }
+        header h1 { font-size:1.7rem; font-weight:700; display:flex; align-items:center; gap:.5rem; }
+        .grad { background:linear-gradient(135deg,#f472b6,#db2777);
+                -webkit-background-clip:text; -webkit-text-fill-color:transparent; font-weight:700; }
+        .back-btn {
+            padding: .65rem 1.3rem;
+            background: linear-gradient(135deg,#a78bfa,#7c3aed);
+            color: #fff;
+            border: none;
+            border-radius: .85rem;
+            font-size: .95rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all .25s;
+            box-shadow: 0 4px 14px rgba(124,58,237,.2);
+        }
+        .back-btn:hover { background:linear-gradient(135deg,#8b5cf6,#6d28d9); transform:translateY(-2px); }
+
+        /* Panel */
+        .panel {
+            background: var(--panel-bg);
+            border: 1px solid rgba(255,255,255,.6);
+            border-radius: 1.5rem;
+            padding: 2rem;
+            box-shadow: var(--shadow-md);
+            backdrop-filter: blur(16px);
+            transition: box-shadow .35s;
+        }
+        .panel:hover { box-shadow: var(--shadow-lg); }
+
+        /* Controles */
+        .controls {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.75rem;
+            flex-wrap: wrap;
+        }
+        .controls label { font-size:.9rem; font-weight:600; color:var(--text-muted); }
+        .glass-select {
+            padding: .7rem 1rem;
+            background: rgba(255,255,255,.55);
+            border: 1.5px solid var(--border);
+            border-radius: .85rem;
+            color: var(--text-main);
+            font-size: .95rem;
+            font-family: 'Outfit', sans-serif;
+            outline: none;
+            cursor: pointer;
+            transition: all .25s;
+        }
+        .glass-select:focus { border-color:var(--primary); box-shadow:0 0 0 4px rgba(219,39,119,.14); }
+
+        /* Info de resultados */
+        .info-bar {
+            font-size: .88rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            margin-left: auto;
+        }
+
+        /* Tabla */
+        .table-wrap {
+            overflow-x: auto;
+            border-radius: 1rem;
+            border: 1px solid rgba(251,207,232,.5);
+            box-shadow: 0 2px 8px rgba(219,39,119,.04);
+        }
+        table { width:100%; border-collapse:collapse; }
+        th, td { padding:1rem 1.1rem; text-align:left; border-bottom:1px solid rgba(251,207,232,.4); font-size:.95rem; }
+        th {
+            background: #fce7f3;
+            color: var(--text-main);
+            font-weight: 700;
+            font-size: .78rem;
+            text-transform: uppercase;
+            letter-spacing: .07em;
+        }
+        th:first-child { border-top-left-radius:.85rem; }
+        th:last-child  { border-top-right-radius:.85rem; }
+        tbody tr { transition: background .2s; }
+        tbody tr:hover { background: rgba(252,231,243,.45); }
+        td:last-child { border-bottom:none; }
+
+        .badge {
+            background: #fdf2f8;
+            border: 1px solid #fbcfe8;
+            padding: .22rem .72rem;
+            border-radius: 2rem;
+            font-size: .83rem;
+            color: var(--primary);
+            font-weight: 600;
+            display: inline-block;
+            white-space: nowrap;
+        }
+
+        /* Estado vacío */
+        .empty {
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-muted);
+            font-size: .95rem;
+        }
+        .empty span { font-size: 2.5rem; display:block; margin-bottom:.5rem; }
+
+        /* Paginación */
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: .5rem;
+            margin-top: 1.75rem;
+            flex-wrap: wrap;
+        }
+        .pg-btn {
+            padding: .6rem 1rem;
+            border: 1.5px solid var(--border);
+            border-radius: .75rem;
+            background: rgba(255,255,255,.6);
+            color: var(--primary);
+            font-size: .9rem;
+            font-weight: 600;
+            font-family: 'Outfit', sans-serif;
+            cursor: pointer;
+            transition: all .2s;
+            min-width: 2.6rem;
+            text-align: center;
+        }
+        .pg-btn:hover:not(:disabled) {
+            background: var(--primary);
+            color: #fff;
+            border-color: var(--primary);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(219,39,119,.25);
+        }
+        .pg-btn.active {
+            background: linear-gradient(135deg,#f472b6,#db2777);
+            color: #fff;
+            border-color: transparent;
+            box-shadow: 0 4px 14px rgba(219,39,119,.3);
+            pointer-events: none;
+        }
+        .pg-btn:disabled {
+            opacity: .35;
+            cursor: not-allowed;
+        }
+        .pg-ellipsis {
+            padding: .6rem .4rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            user-select: none;
+        }
+
+        /* Skeleton loader */
+        @keyframes shimmer {
+            0%   { background-position: -600px 0; }
+            100% { background-position: 600px 0; }
+        }
+        .skeleton td {
+            background: linear-gradient(90deg,#fce7f3 25%,#fdf2f8 50%,#fce7f3 75%);
+            background-size: 600px 100%;
+            animation: shimmer 1.4s infinite;
+            border-radius: .4rem;
+        }
+        .skeleton td span { color: transparent; user-select:none; }
+
+        @media (max-width: 700px) {
+            header { flex-direction:column; gap:1rem; align-items:stretch; }
+            .controls { flex-direction:column; align-items:stretch; }
+            .info-bar { margin-left:0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bubble b1"></div>
+    <div class="bubble b2"></div>
+
+    <div class="container">
+        <header>
+            <h1>📋 Usuario<span class="grad">Pagina</span></h1>
+            <a href="/" class="back-btn">← Volver al Dashboard</a>
+        </header>
+
+        <div class="panel">
+            <!-- Controles de paginación superiores -->
+            <div class="controls">
+                <label for="pageSize">Registros por página:</label>
+                <select id="pageSize" class="glass-select">
+                    <option value="5"  selected>5</option>
+                    <option value="10">10</option>
+                    <option value="15">15</option>
+                    <option value="20">20</option>
+                </select>
+
+                <label for="sortField">Ordenar por:</label>
+                <select id="sortField" class="glass-select">
+                    <option value="id"   selected>ID</option>
+                    <option value="name">Nombre</option>
+                    <option value="email">Email</option>
+                    <option value="cargo">Cargo</option>
+                </select>
+
+                <span class="info-bar" id="infoBar">Cargando...</span>
+            </div>
+
+            <!-- Tabla de usuarios -->
+            <div class="table-wrap">
+                <table id="tabla">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nombre</th>
+                            <th>Email</th>
+                            <th>Dirección</th>
+                            <th>Celular</th>
+                            <th>Cargo</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody"></tbody>
+                </table>
+            </div>
+
+            <!-- Controles de paginación inferiores -->
+            <div class="pagination" id="pagination"></div>
+        </div>
+    </div>
+
+    <script>
+        // ─── Estado de la paginación ─────────────────────────────────────
+        let currentPage  = 0;   // Página actual (base 0, como espera Spring)
+        let totalPages   = 0;   // Total de páginas disponibles
+        let totalRecords = 0;   // Total de registros en la base de datos
+
+        const tbody      = document.getElementById('tbody');
+        const pagination = document.getElementById('pagination');
+        const infoBar    = document.getElementById('infoBar');
+        const sizeSelect = document.getElementById('pageSize');
+        const sortSelect = document.getElementById('sortField');
+
+        // ─── Cargar página desde el servidor ────────────────────────────
+        async function loadPage(page) {
+            const size = sizeSelect.value;
+            const sort = sortSelect.value;
+
+            renderSkeleton(parseInt(size));  // Muestra filas de carga mientras espera
+
+            try {
+                const url = `/pagina/usuarios?page=${page}&size=${size}&sort=${sort}`;
+                const res = await fetch(url);
+                if (!res.ok) throw new Error('Error en la respuesta del servidor');
+
+                const data = await res.json();
+
+                currentPage  = data.paginaActual;
+                totalPages   = data.totalPaginas;
+                totalRecords = data.totalRegistros;
+
+                renderTable(data.usuarios);
+                renderPagination();
+                updateInfoBar(data);
+            } catch (e) {
+                tbody.innerHTML = `
+                    <tr><td colspan="6" class="empty">
+                        <span>⚠️</span>
+                        No se pudo cargar la información. Verifica que el servidor esté activo.
+                    </td></tr>`;
+                pagination.innerHTML = '';
+                infoBar.textContent  = '';
+            }
+        }
+
+        // ─── Renderizar filas de la tabla ────────────────────────────────
+        function renderTable(usuarios) {
+            if (!usuarios || usuarios.length === 0) {
+                tbody.innerHTML = `
+                    <tr><td colspan="6" class="empty">
+                        <span>🌸</span>
+                        No hay usuarios en esta página.
+                    </td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = usuarios.map(u => `
+                <tr>
+                    <td><strong>#${u.id}</strong></td>
+                    <td style="font-weight:600">${u.name}</td>
+                    <td>${u.email}</td>
+                    <td>${u.direccion || '—'}</td>
+                    <td>${u.celular  || '—'}</td>
+                    <td><span class="badge">${u.cargo || 'N/A'}</span></td>
+                </tr>
+            `).join('');
+        }
+
+        // ─── Skeleton loader (filas fantasma mientras carga) ─────────────
+        function renderSkeleton(n) {
+            tbody.innerHTML = Array.from({length: n}).map(() => `
+                <tr class="skeleton">
+                    <td><span>###</span></td>
+                    <td><span>████████████</span></td>
+                    <td><span>████████████████████</span></td>
+                    <td><span>████████████</span></td>
+                    <td><span>█████████</span></td>
+                    <td><span>████████</span></td>
+                </tr>
+            `).join('');
+        }
+
+        // ─── Renderizar botones de paginación ────────────────────────────
+        function renderPagination() {
+            pagination.innerHTML = '';
+            if (totalPages <= 1) return;
+
+            // Botón « Primera
+            pagination.appendChild(pgBtn('«', 0, currentPage === 0, 'Primera página'));
+
+            // Botón ‹ Anterior
+            pagination.appendChild(pgBtn('‹', currentPage - 1, currentPage === 0, 'Página anterior'));
+
+            // Números de página con elipsis
+            const pages = getPageNumbers(currentPage, totalPages);
+            pages.forEach(p => {
+                if (p === '...') {
+                    const el = document.createElement('span');
+                    el.className = 'pg-ellipsis';
+                    el.textContent = '…';
+                    pagination.appendChild(el);
+                } else {
+                    const btn = pgBtn(p + 1, p, false, `Página ${p + 1}`);
+                    if (p === currentPage) btn.classList.add('active');
+                    pagination.appendChild(btn);
+                }
+            });
+
+            // Botón › Siguiente
+            pagination.appendChild(pgBtn('›', currentPage + 1, currentPage >= totalPages - 1, 'Página siguiente'));
+
+            // Botón » Última
+            pagination.appendChild(pgBtn('»', totalPages - 1, currentPage >= totalPages - 1, 'Última página'));
+        }
+
+        // ─── Crear botón de paginación ───────────────────────────────────
+        function pgBtn(label, targetPage, disabled, title) {
+            const btn = document.createElement('button');
+            btn.className    = 'pg-btn';
+            btn.textContent  = label;
+            btn.title        = title || '';
+            btn.disabled     = disabled;
+            if (!disabled) btn.onclick = () => loadPage(targetPage);
+            return btn;
+        }
+
+        // ─── Algoritmo de números de página con elipsis ──────────────────
+        // Muestra siempre: primera, última, 2 páginas alrededor de la actual y elipsis.
+        function getPageNumbers(current, total) {
+            if (total <= 7) return Array.from({length: total}, (_, i) => i);
+
+            const pages = new Set([0, total - 1]);
+            for (let i = Math.max(0, current - 2); i <= Math.min(total - 1, current + 2); i++) {
+                pages.add(i);
+            }
+
+            const sorted = [...pages].sort((a, b) => a - b);
+            const result = [];
+            let prev = -1;
+            for (const p of sorted) {
+                if (p - prev > 1) result.push('...');
+                result.push(p);
+                prev = p;
+            }
+            return result;
+        }
+
+        // ─── Barra de información de resultados ──────────────────────────
+        function updateInfoBar(data) {
+            const size    = parseInt(sizeSelect.value);
+            const inicio  = data.paginaActual * size + 1;
+            const fin     = Math.min(inicio + size - 1, data.totalRegistros);
+            infoBar.textContent =
+                `Mostrando ${inicio}–${fin} de ${data.totalRegistros} usuarios (página ${data.paginaActual + 1} de ${data.totalPaginas})`;
+        }
+
+        // ─── Eventos de los controles ────────────────────────────────────
+        sizeSelect.addEventListener('change', () => loadPage(0));
+        sortSelect.addEventListener('change', () => loadPage(0));
+
+        // ─── Carga inicial ───────────────────────────────────────────────
+        loadPage(0);
+    </script>
+</body>
+</html>

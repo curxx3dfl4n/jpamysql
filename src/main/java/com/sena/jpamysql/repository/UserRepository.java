@@ -39,4 +39,7 @@ public interface UserRepository extends CrudRepository<User, Integer> {
 
     // count()
     // Devuelve la cantidad total de usuarios registrados.
+    
+    // Busca un usuario por su correo electrónico.
+    Iterable<User> findByEmail(String email);
 }

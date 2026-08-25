@@ -13,9 +13,23 @@ import org.springframework.beans.factory.annotation.Autowired;
 // Marca esta clase como un controlador de Spring MVC
 import org.springframework.stereotype.Controller;
 
-// Anotaciones para manejar solicitudes HTTP GET y POST
+// Permite devolver una respuesta HTTP completa (con código de estado y cuerpo)
+import org.springframework.http.ResponseEntity;
+
+// Anotaciones para manejar solicitudes HTTP
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
+
+// Permite capturar el resultado de la validación
+import org.springframework.validation.BindingResult;
+
+// Activa las validaciones declaradas con anotaciones en la entidad
+import jakarta.validation.Valid;
+
+import java.util.Optional;
+import java.util.stream.Collectors;
 
 // Permite definir una ruta base para todos los métodos del controlador
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -42,33 +56,40 @@ public class MainController {
     // Atiende únicamente solicitudes HTTP POST.
     // La ruta completa será: /demo/add
     @PostMapping(path="/add")
-
-    // @ResponseBody hace que el String retornado se envíe directamente
-    // como respuesta HTTP y no como el nombre de una vista.
-    public @ResponseBody String addNewUser(
-
-            // Obtiene el parámetro "name" enviado desde el formulario o URL
+    public ResponseEntity<String> addNewUser(
+            // @RequestParam recibe los parámetros del formulario
             @RequestParam String name,
+            @RequestParam String email,
+            @RequestParam String direccion,
+            @RequestParam String celular,
+            @RequestParam String cargo) {
 
-            // Obtiene el parámetro "email"
-            @RequestParam String email) {
-
-        // Crea un nuevo objeto de tipo User
+        // Construimos el objeto User con los valores recibidos
         User n = new User();
-
-        // Asigna el nombre recibido al objeto
         n.setName(name);
-
-        // Asigna el correo recibido al objeto
         n.setEmail(email);
+        n.setDireccion(direccion);
+        n.setCelular(celular);
+        n.setCargo(cargo);
 
-        // Guarda el objeto en la base de datos.
-        // Si el usuario no existe, realiza un INSERT.
-        // Si ya existe (mismo ID), realiza un UPDATE.
+        // Validamos manualmente usando el validador de Jakarta Validation
+        jakarta.validation.Validator validator = jakarta.validation.Validation
+                .buildDefaultValidatorFactory()
+                .getValidator();
+
+        var violations = validator.validate(n);
+
+        // Si hay errores de validación, recopilamos los mensajes y devolvemos 400
+        if (!violations.isEmpty()) {
+            String errors = violations.stream()
+                    .map(v -> "• " + v.getMessage())
+                    .collect(Collectors.joining("\n"));
+            return ResponseEntity.badRequest().body(errors);
+        }
+
+        // Si no hay errores, guardamos el usuario en la base de datos
         userRepository.save(n);
-
-        // Devuelve un mensaje simple indicando que el registro fue exitoso
-        return "Saved";
+        return ResponseEntity.ok("Saved");
     }
 
     // Atiende solicitudes HTTP GET.
@@ -82,4 +103,67 @@ public class MainController {
         // findAll() es un método heredado de CrudRepository/JpaRepository.
         return userRepository.findAll();
     }
+
+    // Actualizar un usuario existente
+    @PutMapping(path="/update")
+    public ResponseEntity<String> updateUser(
+            @RequestParam Integer id,
+            @RequestParam String name,
+            @RequestParam String email,
+            @RequestParam String direccion,
+            @RequestParam String celular,
+            @RequestParam String cargo) {
+
+        Optional<User> optionalUser = userRepository.findById(id);
+        if (optionalUser.isPresent()) {
+            User user = optionalUser.get();
+            user.setName(name);
+            user.setEmail(email);
+            user.setDireccion(direccion);
+            user.setCelular(celular);
+            user.setCargo(cargo);
+
+            // Validamos el objeto actualizado antes de guardar
+            jakarta.validation.Validator validator = jakarta.validation.Validation
+                    .buildDefaultValidatorFactory()
+                    .getValidator();
+
+            var violations = validator.validate(user);
+
+            // Si hay errores de validación, devolvemos 400 con los mensajes
+            if (!violations.isEmpty()) {
+                String errors = violations.stream()
+                        .map(v -> "• " + v.getMessage())
+                        .collect(Collectors.joining("\n"));
+                return ResponseEntity.badRequest().body(errors);
+            }
+
+            userRepository.save(user);
+            return ResponseEntity.ok("Updated");
+        }
+        return ResponseEntity.badRequest().body("Usuario no encontrado");
+    }
+
+    // Eliminar un usuario
+    @DeleteMapping(path="/delete")
+    public @ResponseBody String deleteUser(@RequestParam Integer id) {
+        if (userRepository.existsById(id)) {
+            userRepository.deleteById(id);
+            return "Deleted";
+        }
+        return "User not found";
+    }
+
+    // Buscar por id
+    @GetMapping(path="/find/id")
+    public @ResponseBody Optional<User> getUserById(@RequestParam Integer id) {
+        return userRepository.findById(id);
+    }
+
+    // Buscar por email
+    @GetMapping(path="/find/email")
+    public @ResponseBody Iterable<User> getUserByEmail(@RequestParam String email) {
+        return userRepository.findByEmail(email);
+    }
+
 }
