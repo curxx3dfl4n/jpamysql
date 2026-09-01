@@ -166,4 +166,21 @@ public class MainController {
         return userRepository.findByEmail(email);
     }
 
+    // Búsqueda por 2 campos (AND)
+    @GetMapping(path="/find/nameAndCargo")
+    public @ResponseBody Iterable<User> getUserByNameAndCargo(
+            @RequestParam String name, 
+            @RequestParam String cargo) {
+        return userRepository.findByNameAndCargo(name, cargo);
+    }
+
+    // Búsqueda por 3 campos (OR)
+    @GetMapping(path="/find/nameOrEmailOrCargo")
+    public @ResponseBody Iterable<User> getUserByNameOrEmailOrCargo(
+            @RequestParam String name, 
+            @RequestParam String email, 
+            @RequestParam String cargo) {
+        return userRepository.findByNameOrEmailOrCargo(name, email, cargo);
+    }
+
 }

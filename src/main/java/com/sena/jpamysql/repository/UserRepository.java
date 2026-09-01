@@ -42,4 +42,10 @@ public interface UserRepository extends CrudRepository<User, Integer> {
     
     // Busca un usuario por su correo electrónico.
     Iterable<User> findByEmail(String email);
+
+    // Búsqueda por 2 campos con operador AND (Y)
+    Iterable<User> findByNameAndCargo(String name, String cargo);
+
+    // Búsqueda por 3 campos con operador OR (O)
+    Iterable<User> findByNameOrEmailOrCargo(String name, String email, String cargo);
 }

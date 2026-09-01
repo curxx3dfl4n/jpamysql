@@ -15,12 +15,16 @@
     <div class="app-container">
         <header class="glass-header">
             <h1>🌸 User<span class="gradient-text">Dash</span></h1>
-            <div class="search-bar">
-                <select id="searchType" class="glass-input">
+            <div class="search-bar" style="flex-wrap: wrap; gap: 10px; justify-content: center;">
+                <select id="searchType" class="glass-input" style="min-width: 150px;">
                     <option value="id">🔍 Buscar por ID</option>
                     <option value="email">✉️ Buscar por Email</option>
+                    <option value="nameAndCargo">🤝 Nombre Y Cargo</option>
+                    <option value="nameOrEmailOrCargo">🔀 Nombre, Email O Cargo</option>
                 </select>
-                <input type="text" id="searchInput" placeholder="Ej. 1 o sam@gmail.com" class="glass-input">
+                <input type="text" id="searchInput" placeholder="Término principal..." class="glass-input">
+                <input type="text" id="searchInput2" placeholder="Cargo..." class="glass-input" style="display: none;">
+                <input type="text" id="searchInput3" placeholder="Tercer término..." class="glass-input" style="display: none;">
                 <button id="btnSearch" class="btn-primary">🔍 Buscar</button>
                 <button id="btnReset" class="btn-secondary">🌸 Mostrar Todos</button>
             </div>

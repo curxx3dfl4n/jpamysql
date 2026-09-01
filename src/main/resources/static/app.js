@@ -16,8 +16,35 @@ const notification = document.getElementById('notification');
 
 const searchType = document.getElementById('searchType');
 const searchInput = document.getElementById('searchInput');
+const searchInput2 = document.getElementById('searchInput2');
+const searchInput3 = document.getElementById('searchInput3');
 const btnSearch = document.getElementById('btnSearch');
 const btnReset = document.getElementById('btnReset');
+
+// Mostrar/Ocultar campos dinámicamente según tipo de búsqueda
+searchType.addEventListener('change', () => {
+    const val = searchType.value;
+    searchInput.value = '';
+    searchInput2.value = '';
+    searchInput3.value = '';
+
+    if (val === 'id' || val === 'email') {
+        searchInput2.style.display = 'none';
+        searchInput3.style.display = 'none';
+        searchInput.placeholder = val === 'id' ? 'Ej. 1' : 'correo@ejemplo.com';
+    } else if (val === 'nameAndCargo') {
+        searchInput2.style.display = 'inline-block';
+        searchInput3.style.display = 'none';
+        searchInput.placeholder = 'Nombre...';
+        searchInput2.placeholder = 'Cargo...';
+    } else if (val === 'nameOrEmailOrCargo') {
+        searchInput2.style.display = 'inline-block';
+        searchInput3.style.display = 'inline-block';
+        searchInput.placeholder = 'Nombre...';
+        searchInput2.placeholder = 'Email...';
+        searchInput3.placeholder = 'Cargo...';
+    }
+});
 
 // State
 let isEditing = false;
@@ -167,6 +194,8 @@ window.deleteUser = async function(id) {
 btnSearch.addEventListener('click', async () => {
     const type = searchType.value;
     const term = searchInput.value.trim();
+    const term2 = searchInput2.value.trim();
+    const term3 = searchInput3.value.trim();
 
     if (!term) {
         loadUsers();
@@ -177,8 +206,12 @@ btnSearch.addEventListener('click', async () => {
         let url = '';
         if (type === 'id') {
             url = `${API_URL}/find/id?id=${term}`;
-        } else {
+        } else if (type === 'email') {
             url = `${API_URL}/find/email?email=${term}`;
+        } else if (type === 'nameAndCargo') {
+            url = `${API_URL}/find/nameAndCargo?name=${term}&cargo=${term2}`;
+        } else if (type === 'nameOrEmailOrCargo') {
+            url = `${API_URL}/find/nameOrEmailOrCargo?name=${term}&email=${term2}&cargo=${term3}`;
         }
 
         const response = await fetch(url);
@@ -196,6 +229,8 @@ btnSearch.addEventListener('click', async () => {
 
 btnReset.addEventListener('click', () => {
     searchInput.value = '';
+    searchInput2.value = '';
+    searchInput3.value = '';
     loadUsers();
 });
 
